@@ -39,7 +39,7 @@ sequenceDiagram
     API->>OA: POST /v1/realtime/calls
     OA-->>API: SDP answer and call Location
     API-->>UI: SDP answer
-    UI->>OA: WebRTC microphone audio; receive AI audio
+    UI->>OA: Send microphone audio and receive AI audio over WebRTC
     UI->>DG: Microphone chunks via WebSocket
     DG-->>UI: Transcript events
     UI->>API: POST user transcript text
