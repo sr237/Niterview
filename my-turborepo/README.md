@@ -387,37 +387,27 @@ These questions are grounded in this repository's actual implementation and are 
     Attach sideband with the real call ID, move Deepgram token issuance server-side, add PDF/DOCX parsing if needed, enforce one score scale, handle provider errors, add authentication/ownership, and make finalization idempotent.
 
 
-This is the flow I would memorize for your project interview.
+
+CONCISE FLOW
 1. Pre-interview form
-   
    User submits resume and GitHub URL.
 2. Backend creates interview
-   
    GitHub is scraped, interview metadata is stored in PostgreSQL and an interview ID is generated.
 3. Interview page loads
-   
    useParams() extracts the interview ID and passes it to useInterviewConnection().
 4. Microphone permission
-   
    getUserMedia() captures the user's microphone.
 5. WebRTC handshake
-   
    Browser creates SDP offer → Backend forwards it to OpenAI → OpenAI returns SDP answer → Browser establishes connection.
 6. Sideband connection
-   
    Backend connects to the same OpenAI session to receive and handle AI events.
 7. Deepgram connection
-   
    MediaRecorder sends audio chunks through WebSocket → Deepgram converts speech to text.
 8. User message saved
-   
    Axios POST → Express → Prisma → PostgreSQL.
 9. AI responds
-   
    OpenAI generates voice response → WebRTC sends audio to browser. Sideband can capture AI text for database storage.
 10. Transcript updated
-    
     Frontend polls backend → Retrieves conversations → Updates React state → UI displays messages.
 11. Interview ends
-    
     User clicks End Interview → Backend finalizes interview and calculates score → Frontend navigates to result page → Connections are cleaned u
