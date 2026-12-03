@@ -87,27 +87,23 @@ router.get("/api/v1/result/:interviewId", async (req, res) => {
   });
 
   if (!interview) {
-    res.status(404).json({ message: "Interview not found" });
+    res.status(411).json({ message: "Interview not found" });
     return;
   }
 
-  if (interview.status !== "Done" && interview.conversations.length > 0) {
+  res.json(toResultResponse(interview));
+
+  if (interview.status !== "Done") {
     const result = await calculateResult(interview.conversations);
-    const updatedInterview = await prisma.interview.update({
+    await prisma.interview.update({
       where: { id: interview.id },
       data: {
         status: "Done",
         feedback: result.feedback,
         score: result.score,
       },
-      include: { conversations: true },
     });
-
-    res.json(toResultResponse(updatedInterview));
-    return;
   }
-
-  res.json(toResultResponse(interview));
 });
 
 function toResultResponse(interview: {

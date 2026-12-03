@@ -14,7 +14,7 @@ export async function initSideband(callId: string, interviewId: string) {
   });
   if (!interview) return;
 
-  const url = `wss://api.openai.com/v1/realtime?call_id=${callId}`;
+  const url = "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1";
   const socket = new WebSocket(url, {
     headers: {
       Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
@@ -28,7 +28,7 @@ export async function initSideband(callId: string, interviewId: string) {
         type: "session.update",
         session: {
           type: "realtime",
-          instructions: `Conduct an interview in English using questions based on this GitHub data. Give feedback on answers and a score at the end. GitHub data: ${interview.githubMetadata}`,
+          instructions: `please use english only in interview, You are supposed to conduct an interview with the candidate and ask questions based on their github profile. You should also provide feedback on their answers and give them a score at the end of the interview. HEre is the candidate's github data:## github meta data  ${interview.githubMetadata}`,
         },
       }),
     );

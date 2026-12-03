@@ -9,16 +9,16 @@ const outputSchema = z.object({
 });
 
 const RESULT_PROMPT = `
-You are an expert evaluator. Evaluate the user's interview, give a score out of 10,
-and provide feedback about the interview.
+    You are an expert evaluator. Your job is to evaluate the users interview. Give them a score out of 10
+    and also let them know any feedback you have about thier interview.
 
-Return only JSON in this format:
-{
-  "feedback": "string",
-  "score": 0
-}
+    Please return only a json which looks like this - 
+    {
+        feedback: string,
+        score: number
+    }
 
-Interview transcript:
+    DO NOT RETURN ANY OTHER TEXT
 {{USER_TRANSCRIPT}}
 `;
 
