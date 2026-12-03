@@ -1,0 +1,130 @@
+﻿import { Router } from "express";
+import { prisma } from "./db";
+import { calculateResult } from "./result";
+import { initSideband } from "./sideband";
+import { scrapeGitHub } from "./github";
+import { PreInterviewBody } from "./types";
+
+export const router = Router();
+
+router.post("/api/v1/pre-interview", async (req, res) => {
+  const parsedBody = PreInterviewBody.safeParse(req.body);
+
+  if (!parsedBody.success) {
+    res.status(411).json({ message: "Incorrect body" });
+    return;
+  }
+
+  const githubUrl = parsedBody.data.github.replace(/\/$/, "");
+  const githubUsername = githubUrl.split("/").pop()!;
+  const githubData = await scrapeGitHub(githubUsername);
+
+  const interview = await prisma.interview.create({
+    data: {
+      githubMetadata: JSON.stringify(githubData),
+      status: "Pre",
+    },
+  });
+
+  res.json({ id: interview.id });
+});
+
+router.post("/api/v1/session/:interviewId", async (req, res) => {
+  const session = JSON.stringify({
+    type: "realtime",
+    model: "gpt-realtime",
+    audio: { output: { voice: "marin" } },
+  });
+  const formData = new FormData();
+  formData.set("sdp", req.body);
+  formData.set("session", session);
+
+  try {
+    const response = await fetch("https://api.openai.com/v1/realtime/calls", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+        "OpenAI-Safety-Identifier": "hashed-user-id",
+      },
+      body: formData,
+    });
+
+    const callId = response.headers.get("Location")?.split("/").pop();
+    if (!response.ok || !callId) {
+      res.status(502).send("Could not start the OpenAI call");
+      return;
+    }
+
+    const answerSdp = await response.text();
+    res.send(answerSdp);
+    void initSideband(callId, req.params.interviewId);
+  } catch (error) {
+    console.error("Realtime session error:", error);
+    res.status(500).json({ error: "Failed to generate token" });
+  }
+});
+
+router.post("/api/v1/session/user/response/:interviewId", async (req, res) => {
+  const interviewId = req.params.interviewId;
+  const message = req.body?.message;
+
+  if (typeof message !== "string") {
+    res.status(400).json({ message: "Message must be text" });
+    return;
+  }
+
+  await prisma.message.create({
+    data: { interviewId, type: "User", message },
+  });
+
+  res.json({ message: "Message saved" });
+});
+
+router.get("/api/v1/result/:interviewId", async (req, res) => {
+  const interview = await prisma.interview.findUnique({
+    where: { id: req.params.interviewId },
+    include: { conversations: true },
+  });
+
+  if (!interview) {
+    res.status(404).json({ message: "Interview not found" });
+    return;
+  }
+
+  if (interview.status !== "Done" && interview.conversations.length > 0) {
+    const result = await calculateResult(interview.conversations);
+    const updatedInterview = await prisma.interview.update({
+      where: { id: interview.id },
+      data: {
+        status: "Done",
+        feedback: result.feedback,
+        score: result.score,
+      },
+      include: { conversations: true },
+    });
+
+    res.json(toResultResponse(updatedInterview));
+    return;
+  }
+
+  res.json(toResultResponse(interview));
+});
+
+function toResultResponse(interview: {
+  score: number;
+  feedback: string | null;
+  conversations: { type: string; message: string; createdAt: Date }[];
+  status: string;
+}) {
+  return {
+    score: interview.score,
+    feedback: interview.feedback,
+    transcript: interview.conversations.map((message) => ({
+      type: message.type,
+      content: message.message,
+      createdAt: message.createdAt,
+    })),
+    status: interview.status,
+  };
+}
+

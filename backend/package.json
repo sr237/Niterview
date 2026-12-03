@@ -1,0 +1,31 @@
+{
+    "name":  "backend",
+    "private":  true,
+    "type":  "module",
+    "scripts":  {
+                    "dev":  "bun --watch index.ts",
+                    "start":  "bun index.ts",
+                    "build":  "bun build index.ts --target=bun --packages external --outdir dist",
+                    "check-types":  "tsc --noEmit",
+                    "db:generate":  "prisma generate",
+                    "db:migrate":  "prisma migrate dev"
+                },
+    "dependencies":  {
+                         "@google/genai":  "^2.16.0",
+                         "@prisma/client":  "6",
+                         "axios":  "^1.19.0",
+                         "cors":  "^2.8.6",
+                         "dotenv":  "^17.4.2",
+                         "express":  "^5.2.1",
+                         "ws":  "^8.21.1",
+                         "zod":  "^4.4.3"
+                     },
+    "devDependencies":  {
+                            "@types/cors":  "^2.8.19",
+                            "@types/express":  "^5.0.6",
+                            "@types/ws":  "^8.18.1",
+                            "prisma":  "6",
+                            "typescript":  "5.9.2",
+                            "@types/node":  "^22.15.3"
+                        }
+}
