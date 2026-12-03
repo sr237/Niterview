@@ -29,6 +29,7 @@ router.post("/api/v1/pre-interview", async (req, res) => {
   res.json({ id: interview.id });
 });
 
+
 router.post("/api/v1/session/:interviewId", async (req, res) => {
   const session = JSON.stringify({
     type: "realtime",
@@ -64,6 +65,10 @@ router.post("/api/v1/session/:interviewId", async (req, res) => {
   }
 });
 
+// User speaks through the browser microphone.
+// Audio is transcribed into text using Deepgram.
+// Frontend sends the transcript to your backend.
+// Your /api/v1/session/user/response/:interviewId endpoint receives it.
 router.post("/api/v1/session/user/response/:interviewId", async (req, res) => {
   const interviewId = req.params.interviewId;
   const message = req.body?.message;
@@ -80,6 +85,8 @@ router.post("/api/v1/session/user/response/:interviewId", async (req, res) => {
   res.json({ message: "Message saved" });
 });
 
+
+
 router.get("/api/v1/result/:interviewId", async (req, res) => {
   const interview = await prisma.interview.findUnique({
     where: { id: req.params.interviewId },
@@ -94,7 +101,7 @@ router.get("/api/v1/result/:interviewId", async (req, res) => {
   res.json(toResultResponse(interview));
 
   if (interview.status !== "Done") {
-    const result = await calculateResult(interview.conversations);
+    const result = await calculateResult(interview.conversations); // calculateResult from result.ts
     await prisma.interview.update({
       where: { id: interview.id },
       data: {

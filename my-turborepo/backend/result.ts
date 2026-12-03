@@ -21,7 +21,7 @@ const RESULT_PROMPT = `
     DO NOT RETURN ANY OTHER TEXT
 {{USER_TRANSCRIPT}}
 `;
-
+// This defines the structure of each interview message/
 type InterviewMessage = {
   type: "Assistant" | "User";
   message: string;

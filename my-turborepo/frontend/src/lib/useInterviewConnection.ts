@@ -7,7 +7,11 @@ export interface TranscriptEntry {
   content: string;
   createdAt: string;
 }
-
+// There are four major responsibilities:
+// 1. WebRTC: Establishes a real-time connection between the user and the AI.
+// 2. Microphone: Captures the user's voice.
+// 3. Deepgram: Converts the user's voice into text (Speech-to-Text).
+// 4. Polling: Fetches the latest conversation transcript from PostgreSQL through your backend.
 export function useInterviewConnection(interviewId: string | undefined) {
   const [connected, setConnected] = useState(false);
   const [userSpeaking, setUserSpeaking] = useState(false);
@@ -40,22 +44,26 @@ export function useInterviewConnection(interviewId: string | undefined) {
           track.onmute = () => setAiSpeaking(false);
         }
       };
-
+        //this is a browser api, It asks the user for microphone permission and returns a MediaStream
       media = await navigator.mediaDevices.getUserMedia({ audio: true });
       socket = new WebSocket("wss://api.deepgram.com/v1/listen", [
         "token",
         "7c778626b63b5e879f1ba39729216897cb645c63",
       ]);
 
+//       Notice that the same microphone stream is used for two purposes.
+// 1. Sending audio to the AI through WebRTC.
+// 2. Sending audio to Deepgram for transcription.
       socket.onopen = () => {
         if (!media) return;
-        recorder = new MediaRecorder(media, { mimeType: "audio/webm" });
+        recorder = new MediaRecorder(media, { mimeType: "audio/webm" }); 
+        // means it generates audio chunks approximately every 250 milliseconds.
         recorder.start(250);
         recorder.addEventListener("dataavailable", (event) => {
           if (socket?.readyState === WebSocket.OPEN) socket.send(event.data);
         });
       };
-
+        // Deepgram sends transcription results as JSON.
       socket.onmessage = (event) => {
         const data = JSON.parse(event.data);
         const message = data.channel?.alternatives?.[0]?.transcript;
@@ -70,9 +78,10 @@ export function useInterviewConnection(interviewId: string | undefined) {
         );
       };
 
+      // Sending audio to the AI using WebRTC
       const audioTrack = media.getAudioTracks()[0];
       if (audioTrack) peer.addTrack(audioTrack, media);
-
+      //Creating SDP offer
       const offer = await peer.createOffer();
       await peer.setLocalDescription(offer);
       const response = await fetch(
@@ -91,6 +100,13 @@ export function useInterviewConnection(interviewId: string | undefined) {
       setConnected(true);
       setStatus("Interview in progress");
 
+
+//       Every 3 seconds:
+// 1. Frontend sends a GET request.
+// 2. Backend fetches the interview transcript.
+// 3. Transcript is returned.
+// 4. React state is updated.
+// 5. UI displays the latest conversation.
       pollInterval = setInterval(async () => {
         try {
           const result = await axios.get(
