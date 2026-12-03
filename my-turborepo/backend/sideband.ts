@@ -28,7 +28,7 @@ export async function initSideband(callId: string, interviewId: string) {
         type: "session.update",
         session: {
           type: "realtime",
-          instructions: `please use english only in interview, You are supposed to conduct an interview with the candidate and ask questions based on their github profile. You should also provide feedback on their answers and give them a score at the end of the interview. HEre is the candidate's github data:## github meta data  ${interview.githubMetadata}`,
+          instructions: `Use English only. Conduct a technical interview using the candidate's supplied profile context. Ask questions about relevant projects and experience, follow up on answers, and do not claim details that are absent from the context. Candidate context (GitHub repositories and resume when provided): ${interview.githubMetadata}`,
         },
       }),
     );

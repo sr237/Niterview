@@ -15,13 +15,20 @@ router.post("/api/v1/pre-interview", async (req, res) => {
     return;
   }
 
-  const githubUrl = parsedBody.data.github.replace(/\/$/, "");
-  const githubUsername = githubUrl.split("/").pop()!;
-  const githubData = await scrapeGitHub(githubUsername);
+  const github = parsedBody.data.github.trim();
+  let githubData: Awaited<ReturnType<typeof scrapeGitHub>> = [];
+  if (github) {
+    const match = github.match(/^https?:\/\/github\.com\/([^/]+)\/?$/i);
+    if (!match) {
+      res.status(400).json({ message: "Enter a valid GitHub profile URL" });
+      return;
+    }
+    githubData = await scrapeGitHub(match[1]!);
+  }
 
   const interview = await prisma.interview.create({
     data: {
-      githubMetadata: JSON.stringify(githubData),
+      githubMetadata: JSON.stringify({ repositories: githubData, resume: parsedBody.data.resume.trim() }),
       status: "Pre",
     },
   });

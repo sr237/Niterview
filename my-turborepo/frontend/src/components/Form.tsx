@@ -17,18 +17,20 @@ import { Bot, Link, Mic, Sparkles } from "lucide-react";
 
 export function Form() {
   const [github, setGithub] = useState("");
+  const [resume, setResume] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   async function onSubmit() {
-    if (!github) {
-      toast.error("Please provide a valid GitHub URL");
+    if (!github.trim() && !resume.trim()) {
+      toast.error("Add a GitHub profile or upload a text resume");
       return;
     }
     setLoading(true);
     try {
       const response = await axios.post(`${BACKEND_URL}/api/v1/pre-interview`, {
-        github,
+        github: github.trim(),
+        resume,
       });
       navigate(`/interview/${response.data.id}`);
     } catch {
@@ -49,7 +51,7 @@ export function Form() {
           </h1>
           <p className="text-slate-400 text-lg">
             Practice technical interviews powered by AI — tailored to your GitHub
-            profile.
+            profile and resume.
           </p>
         </div>
 
@@ -60,14 +62,14 @@ export function Form() {
               Start Your Interview
             </CardTitle>
             <CardDescription className="text-slate-400">
-              Enter your GitHub profile URL. We'll analyze your repos and
-              generate personalized interview questions.
+              Add a GitHub profile, a text resume, or both to personalize your
+              interview.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="github" className="text-slate-300">
-                GitHub Profile URL
+                GitHub Profile URL (optional)
               </Label>
               <Input
                 id="github"
@@ -76,6 +78,32 @@ export function Form() {
                 onChange={(e) => setGithub(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && onSubmit()}
                 className="bg-slate-800/50 border-slate-600 text-white placeholder:text-slate-500 focus-visible:border-indigo-500"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="resume" className="text-slate-300">
+                Resume (optional, .txt/.md/.text)
+              </Label>
+              <Input
+                id="resume"
+                type="file"
+                accept=".txt,.md,.text,text/plain"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) {
+                    setResume("");
+                    return;
+                  }
+                  if (file.size > 1024 * 1024) {
+                    toast.error("Resume must be 1 MB or smaller");
+                    e.target.value = "";
+                    setResume("");
+                    return;
+                  }
+                  setResume(await file.text());
+                }}
+                className="bg-slate-800/50 border-slate-600 text-white file:text-slate-300"
               />
             </div>
 
